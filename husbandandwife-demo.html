@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Husband & Wife — AI Concierge Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#fdf8f5;--surface:#ffffff;--surface2:#faf4f0;--surface3:#f5ede6;
+  --border:#ecddd4;--border2:#dfc9bc;
+  --text:#2a1a14;--text2:#7a5548;--text3:#b89080;
+  --rose:#c0415a;--rose-light:#e06080;--rose-pale:rgba(192,65,90,0.08);
+  --mauve:#8b5a6a;--mauve-light:#b07a8a;
+  --gold:#c8963c;--cream:#fdf8f5;
+  --sab:env(safe-area-inset-bottom,0px);
+  --touch:44px;--rlg:18px;--rmd:12px;--rsm:8px;
+  --fd:'Cormorant Garamond',Georgia,serif;--fu:'Lato',sans-serif;
+}
+body{font-family:var(--fu);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.demo-page{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;}
+.demo-logo{font-family:var(--fd);font-size:30px;font-weight:500;color:var(--text);letter-spacing:.03em;font-style:italic;}
+.demo-logo span{color:var(--rose);}
+.demo-tagline{font-size:12px;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;}
+.demo-note{font-size:11px;color:#ccc;}
+
+/* Launcher */
+.launcher-wrap{position:fixed;bottom:calc(24px + var(--sab));right:20px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:99997;}
+.teaser-bubble{background:var(--text);color:#fff;font-family:var(--fu);font-size:13px;font-weight:400;padding:10px 16px;border-radius:20px 20px 4px 20px;box-shadow:0 4px 20px rgba(42,26,20,0.2);cursor:pointer;max-width:210px;text-align:center;line-height:1.4;animation:teaser-in 0.5s ease 1.2s both;font-style:italic;}
+.teaser-bubble.hidden{display:none;}
+@keyframes teaser-in{from{opacity:0;transform:translateY(10px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+#hw-btn{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--rose),#8b2a3a);box-shadow:0 4px 20px rgba(192,65,90,0.4),0 0 0 3px rgba(192,65,90,0.15);display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-size:24px;transition:transform .2s;z-index:99998;}
+#hw-btn:hover{transform:scale(1.06);}
+#hw-btn.open{background:#555;}
+@keyframes hw-pulse{0%{transform:scale(.9);opacity:.8}70%{transform:scale(1.5);opacity:0}100%{transform:scale(1.5);opacity:0}}
+#hw-btn::before{content:'';position:absolute;width:58px;height:58px;border-radius:50%;border:2px solid var(--rose-light);animation:hw-pulse 2s ease-out 1s infinite;pointer-events:none;}
+#hw-btn.open::before{animation:none;}
+
+#hw-veil{position:fixed;inset:0;background:rgba(42,26,20,.5);backdrop-filter:blur(3px);z-index:99998;opacity:0;pointer-events:none;transition:opacity .3s;}
+#hw-veil.on{opacity:1;pointer-events:all;}
+
+#hw-box{position:fixed;z-index:99999;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);overflow:hidden;bottom:calc(92px + var(--sab));right:20px;width:385px;height:615px;border-radius:var(--rlg);box-shadow:0 20px 60px rgba(42,26,20,.2);transform:translateY(30px) scale(.96);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.34,1.2,.64,1),opacity .25s;}
+#hw-box.on{transform:translateY(0) scale(1);opacity:1;pointer-events:all;}
+@media(max-width:479px){
+  #hw-box{bottom:0;right:0;left:0;width:100%;height:92dvh;border-radius:var(--rlg) var(--rlg) 0 0;border-bottom:none;transform:translateY(100%);opacity:1;}
+  #hw-box.on{transform:translateY(0);}
+}
+
+#hw-hd{flex-shrink:0;background:linear-gradient(135deg,#2a1a14,#3d2218);padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.hw-hrow{display:flex;align-items:center;gap:12px;}
+.hw-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--rose),#8b2a3a);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.hw-hi{flex:1;min-width:0;}
+.hw-hn{font-family:var(--fd);font-size:17px;color:#f5ede6;letter-spacing:.04em;font-style:italic;}
+.hw-hs{font-size:11px;color:var(--rose-light);display:flex;align-items:center;gap:5px;margin-top:2px;font-family:var(--fu);}
+.hw-dot{width:6px;height:6px;background:var(--rose-light);border-radius:50%;animation:hw-blink 2s infinite;}
+@keyframes hw-blink{0%,100%{opacity:1}50%{opacity:.3}}
+#hw-x{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);font-size:18px;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:all .2s;flex-shrink:0;}
+#hw-x:hover{background:rgba(255,255,255,0.2);color:#fff;}
+
+#hw-msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;background:var(--bg);}
+#hw-msgs::-webkit-scrollbar{width:3px;}
+#hw-msgs::-webkit-scrollbar-thumb{background:var(--border2);}
+@keyframes hw-mi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hw-msg{display:flex;align-items:flex-end;gap:8px;max-width:92%;animation:hw-mi .25s ease;}
+.hw-msg.b{align-self:flex-start;}.hw-msg.u{align-self:flex-end;flex-direction:row-reverse;}
+.hw-mav{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--rose),#8b2a3a);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-bottom:2px;}
+.hw-mb{padding:10px 14px;border-radius:16px;font-family:var(--fu);font-size:13px;line-height:1.6;}
+.hw-msg.b .hw-mb{background:var(--surface);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;}
+.hw-msg.u .hw-mb{background:linear-gradient(135deg,var(--rose),#8b2a3a);color:#fff;font-weight:400;border-bottom-right-radius:4px;}
+.hw-tdots{display:flex;gap:4px;padding:8px 4px;align-items:center;}
+@keyframes hw-bn{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.hw-tdots span{width:6px;height:6px;border-radius:50%;background:var(--rose-light);animation:hw-bn 1.2s ease infinite;}
+.hw-tdots span:nth-child(2){animation-delay:.18s;}.hw-tdots span:nth-child(3){animation-delay:.36s;}
+
+/* Category cards */
+.hw-cards{display:flex;flex-direction:column;gap:8px;max-width:300px;}
+.hw-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rmd);padding:12px 14px;transition:border-color .2s;cursor:pointer;}
+.hw-card:hover{border-color:var(--rose);}
+.hw-card-emoji{font-size:24px;margin-bottom:6px;}
+.hw-card-tag{font-size:10px;font-weight:700;color:var(--rose);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;}
+.hw-card-name{font-family:var(--fd);font-size:15px;color:var(--text);font-weight:500;margin-bottom:4px;letter-spacing:.02em;}
+.hw-card-desc{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:8px;}
+.hw-card-btn{width:100%;padding:8px;background:linear-gradient(135deg,var(--rose),#8b2a3a);color:#fff;border:none;border-radius:var(--rsm);font-size:12px;font-weight:400;cursor:pointer;font-family:var(--fd);font-style:italic;letter-spacing:.03em;font-size:13px;transition:filter .15s;}
+.hw-card-btn:hover{filter:brightness(1.1);}
+.hw-card-btn.visited{background:var(--surface3);color:var(--text3);font-style:normal;}
+
+/* Deal / special */
+.hw-deal{background:linear-gradient(135deg,#2a1a14,#3d2218);border:1px solid rgba(192,65,90,.3);border-radius:var(--rmd);padding:14px;max-width:300px;}
+.hw-deal-name{font-family:var(--fd);font-size:15px;color:#f5ede6;font-style:italic;margin-bottom:4px;}
+.hw-deal-desc{font-size:12px;color:rgba(245,237,230,0.75);line-height:1.5;margin-bottom:10px;}
+.hw-deal-btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--rose),#8b2a3a);color:#fff;border:none;border-radius:var(--rsm);font-size:12px;font-style:italic;font-family:var(--fd);padding:7px 16px;cursor:pointer;letter-spacing:.03em;}
+
+#hw-cw{flex-shrink:0;padding:6px 14px 8px;overflow-x:auto;background:var(--bg);scrollbar-width:thin;}
+#hw-ch{display:flex;gap:6px;width:max-content;}
+.hw-chip{white-space:nowrap;padding:8px 14px;border:1px solid var(--border2);border-radius:20px;font-family:var(--fu);font-size:12px;color:var(--text2);background:var(--surface);transition:all .15s;min-height:var(--touch);display:flex;align-items:center;cursor:pointer;}
+.hw-chip:hover{border-color:var(--rose);color:var(--rose);background:var(--rose-pale);}
+
+#hw-inp-row{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + var(--sab));border-top:1px solid var(--border);background:var(--surface);}
+#hw-inp{flex:1;height:var(--touch);background:var(--surface2);border:1px solid var(--border2);border-radius:22px;padding:0 16px;font-size:16px;color:var(--text);font-family:var(--fu);outline:none;-webkit-appearance:none;}
+#hw-inp::placeholder{color:var(--text3);}
+#hw-inp:focus{border-color:var(--rose);}
+#hw-send{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--rose),#8b2a3a);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:none;cursor:pointer;transition:filter .15s;}
+#hw-send:hover{filter:brightness(1.1);}
+#hw-send:disabled{opacity:.4;pointer-events:none;}
+#hw-ft{flex-shrink:0;text-align:center;padding:4px 0 6px;font-family:var(--fu);font-size:10px;color:var(--border2);letter-spacing:.06em;background:var(--surface);}
+
+.hw-qp{display:flex;gap:4px;margin-bottom:4px;}
+.hw-qd{flex:1;height:3px;background:var(--border);border-radius:2px;transition:background .3s;}
+.hw-qd.done{background:var(--rose);}.hw-qd.active{background:var(--rose-light);}
+</style>
+</head>
+<body>
+
+<div class="demo-page">
+  <div class="demo-logo"><span>Husband</span> &amp; Wife</div>
+  <div class="demo-tagline">Romance Boutique · American Fork, Utah</div>
+  <div class="demo-note">Shopflow AI Demo — gocannaflow.com</div>
+</div>
+
+<div class="launcher-wrap">
+  <div class="teaser-bubble" id="teaser" onclick="hwShow()">
+    💕 Find the perfect romantic gift →
+  </div>
+  <button id="hw-btn" onclick="hwShow()">💕</button>
+</div>
+
+<div id="hw-veil" onclick="hwHide()"></div>
+
+<div id="hw-box">
+  <div id="hw-hd">
+    <div class="hw-hrow">
+      <div class="hw-av">💕</div>
+      <div class="hw-hi">
+        <div class="hw-hn">Rose</div>
+        <div class="hw-hs"><span class="hw-dot"></span>Husband &amp; Wife Boutique</div>
+      </div>
+      <button id="hw-x" onclick="hwHide()">✕</button>
+    </div>
+  </div>
+  <div id="hw-msgs"></div>
+  <div id="hw-cw"><div id="hw-ch"></div></div>
+  <div id="hw-inp-row">
+    <input id="hw-inp" type="text" placeholder="Ask about lingerie, gifts, occasions…" autocomplete="off" enterkeyhint="send"/>
+    <button id="hw-send">➤</button>
+  </div>
+  <div id="hw-ft">Powered by Shopflow AI ✦</div>
+</div>
+
+<script>
+const PROXY='https://shopflow-demo-proxy-production.up.railway.app/api/chat';
+const SITE='https://www.husbandandwife.net';
+
+const CATEGORIES=[
+  {id:'lingerie',emoji:'✨',tag:'Most Popular',name:'Lingerie & Corsets',desc:'Beautiful, high-quality lingerie featured on mannequins. Sizes up to 6XL. A tasteful selection for every body and every mood.',url:'/'},
+  {id:'gifts',emoji:'🎁',tag:'Perfect for Any Occasion',name:'Romantic Gifts',desc:'Thoughtful gifts for anniversaries, birthdays, Valentine\'s Day, and date nights. Curated for couples who want to keep the spark alive.',url:'/'},
+  {id:'games',emoji:'🎲',tag:'Fan Favorite',name:'Romantic Games',desc:'Fun, lighthearted games designed to bring couples closer. Perfect for date nights at home or as a playful gift.',url:'/'},
+  {id:'wellness',emoji:'💆',tag:'Bestseller',name:'Massage Oils & Wellness',desc:'Intimate massage oils, body toppings, stimulating gels, and high-quality personal care products. All tastefully curated.',url:'/'},
+  {id:'bridal',emoji:'💍',tag:'Special Service',name:'Bridal Registry',desc:'Planning a wedding? We offer a bridal registry and free lingerie for weddings and anniversaries. A unique and thoughtful bridal shower gift.',url:'/'},
+  {id:'books',emoji:'📖',tag:'For the Mind & Heart',name:'Intimacy Books',desc:'Books on intimacy, relationships, and romance. Great conversation starters and resources for couples at any stage.',url:'/'},
+];
+
+const DEALS=[
+  {name:'💍 Free Lingerie for Weddings & Anniversaries',desc:'Celebrating a milestone? Husband & Wife offers free lingerie for weddings and anniversaries. Come in and ask our team about this special offer.',cta:'Learn More',url:'/'},
+  {name:'💕 Bridal Registry Available',desc:'Register with us for your bridal shower — friends and family can shop our tasteful, curated selection for the perfect gift.',cta:'Visit the Boutique',url:'/'},
+];
+
+const STORE={
+  hours:'Mon–Thu: 10am–9pm | Fri–Sat: 10am–10pm | Closed Sunday',
+  phone:'801-756-5683',
+  address:'63 E Main St, American Fork, UT 84003',
+  note:'All products are free of graphic images, slang terms, and swearing. A comfortable, judgment-free environment.',
+};
+
+let open_=false,loading=false,convo=[],answers={};
+const msgs=document.getElementById('hw-msgs');
+const ch=document.getElementById('hw-ch');
+const inp=document.getElementById('hw-inp');
+const send=document.getElementById('hw-send');
+
+const QUIZ=[
+  {id:'occasion',q:'What brings you in today? 💕',opts:[
+    {l:'🎁 Looking for a romantic gift',v:'gift'},
+    {l:'✨ Shopping for lingerie',v:'lingerie'},
+    {l:'💍 Wedding or anniversary',v:'wedding'},
+    {l:'🎲 Fun for date night',v:'datenight'},
+    {l:'💆 Wellness & massage',v:'wellness'},
+    {l:'🔍 Just browsing',v:'browse'},
+  ]},
+  {id:'recipient',q:'Who are you shopping for?',opts:[
+    {l:'👩 For me — treating myself',v:'self'},
+    {l:'💑 For my partner',v:'partner'},
+    {l:'🎁 As a gift for a couple',v:'couple'},
+    {l:'👰 Bridal shower gift',v:'bridal'},
+  ]},
+  {id:'budget',q:'What\'s your budget range?',opts:[
+    {l:'💛 Under $50',v:'low'},
+    {l:'💕 $50–$100',v:'mid'},
+    {l:'💎 $100+',v:'high'},
+    {l:'🤷 No budget — just right',v:'any'},
+  ]},
+];
+
+function hwShow(){
+  open_=true;
+  document.getElementById('hw-btn').classList.add('open');
+  document.getElementById('hw-box').classList.add('on');
+  document.getElementById('hw-veil').classList.add('on');
+  document.getElementById('teaser').classList.add('hidden');
+  if(!msgs.children.length)startQuiz();
+  setTimeout(()=>inp.focus(),300);
+}
+function hwHide(){
+  open_=false;
+  document.getElementById('hw-btn').classList.remove('open');
+  document.getElementById('hw-box').classList.remove('on');
+  document.getElementById('hw-veil').classList.remove('on');
+}
+
+function startQuiz(){
+  typing(500,()=>{
+    botMsg('Welcome to Husband &amp; Wife 💕\n\nI\'m **Rose**, your personal boutique guide. We\'re a tasteful, judgment-free romance boutique in American Fork — a comfortable place for couples to explore and connect.\n\nLet me help you find something special.');
+    setTimeout(()=>quiz(0),600);
+  });
+}
+
+function quiz(step){
+  if(step>=QUIZ.length){recommend();return;}
+  const q=QUIZ[step];
+  const prog='<div class="hw-qp">'+QUIZ.map((_,i)=>`<div class="hw-qd${i<step?' done':i===step?' active':''}"></div>`).join('')+'</div>';
+  typing(350,()=>{
+    botMsg(prog+q.q);
+    chips(q.opts.map(o=>({t:o.l,fn:()=>{noChips();answers[q.id]=o.v;userMsg(o.l);quiz(step+1);}})));
+  });
+}
+
+function recommend(){
+  const occasion=answers.occasion||'gift';
+  const recipient=answers.recipient||'partner';
+
+  typing(600,()=>{
+    let intro='Here\'s what I\'d recommend based on what you\'re looking for 💕';
+    if(occasion==='wedding'||recipient==='bridal')intro='We have something special for you! 💍';
+    else if(occasion==='lingerie')intro='You have great taste! Here\'s our lingerie selection ✨';
+    else if(occasion==='datenight')intro='Perfect for a fun night in together! 🎲';
+    botMsg(intro);
+
+    const catMap={gift:[1,0,2],lingerie:[0,3,1],wedding:[4,0,1],datenight:[2,0,3],wellness:[3,0,2],browse:[0,1,2]};
+    const indices=catMap[occasion]||[0,1,2];
+    const recs=indices.map(i=>CATEGORIES[i]);
+
+    setTimeout(()=>showCards(recs),300);
+
+    if(occasion==='wedding'||recipient==='bridal'){
+      setTimeout(()=>showDeal(DEALS[0]),500);
+    }
+
+    setTimeout(()=>{
+      chips([
+        {t:'📞 Call the boutique',fn:()=>aiChat('How can I contact the store?')},
+        {t:'💍 Bridal registry',fn:()=>aiChat('Tell me about the bridal registry')},
+        {t:'📍 Get directions',fn:()=>aiChat('Where are you located?')},
+        {t:'🔁 Start over',fn:()=>{noChips();convo=[];answers={};quiz(0);}},
+      ]);
+    },800);
+  });
+}
+
+function showCards(cats){
+  const cr=mk('div','hw-cards');
+  cats.slice(0,3).forEach(cat=>{
+    const card=mk('div','hw-card');
+    card.innerHTML=`
+      <div class="hw-card-emoji">${cat.emoji}</div>
+      <div class="hw-card-tag">${cat.tag}</div>
+      <div class="hw-card-name">${cat.name}</div>
+      <div class="hw-card-desc">${cat.desc}</div>
+      <button class="hw-card-btn" onclick="visitCategory(this,'${cat.name}')">Explore in Store →</button>`;
+    cr.appendChild(card);
+  });
+  msgs.appendChild(botRow(cr));
+  scrollBot();
+}
+
+function visitCategory(btn,name){
+  btn.textContent='✓ Come visit us!';
+  btn.classList.add('visited');
+  setTimeout(()=>{
+    botMsg(`Our team at the boutique can help you find exactly what you\'re looking for in **${name}**. We\'re open Mon–Thu 10am–9pm and Fri–Sat 10am–10pm at 63 E Main St, American Fork.\n\nFeel free to ask me anything else! 💕`);
+    chips([
+      {t:'📞 Call us',fn:()=>aiChat('What\'s your phone number?')},
+      {t:'🎁 Other gift ideas',fn:()=>{noChips();showCards(CATEGORIES.slice(1,4));}},
+      {t:'💍 Bridal services',fn:()=>aiChat('Tell me about bridal services')},
+    ]);
+  },400);
+}
+
+function showDeal(deal){
+  const d=mk('div','hw-deal');
+  d.innerHTML=`<div class="hw-deal-name">${deal.name}</div><div class="hw-deal-desc">${deal.desc}</div><button class="hw-deal-btn" onclick="window.open('${SITE}','_blank')">${deal.cta} →</button>`;
+  msgs.appendChild(botRow(d));scrollBot();
+}
+
+function sysprompt(){
+  const cats=CATEGORIES.map(c=>`• ${c.name} — ${c.desc}`).join('\n');
+  return `You are Rose, a warm and elegant boutique guide for Husband & Wife Romance Boutique (husbandandwife.net) in American Fork, Utah.
+
+ABOUT HUSBAND & WIFE:
+- A tasteful, couples-focused romance boutique — NOT a typical adult store
+- All products are free of graphic images, slang terms, and swearing
+- Comfortable, judgment-free environment for couples to explore together
+- Lingerie featured on mannequins — sizes up to 6XL
+- Free lingerie for weddings and anniversaries
+- Bridal registry available
+- Address: 63 E Main St, American Fork, UT 84003
+- Hours: Mon–Thu 10am–9pm | Fri–Sat 10am–10pm | Closed Sunday
+- Phone: 801-756-5683
+
+OUR CATEGORIES:
+${cats}
+
+YOUR TONE:
+- Warm, elegant, and reassuring — never suggestive or explicit
+- Focused on romance, connection, and relationships
+- Treat every customer with discretion and respect
+- Use tasteful language — words like "intimate," "romantic," "sensual" are fine; explicit language is not
+- Encourage visiting the store for the full experience
+- Keep responses to 2-3 sentences
+
+YOUR GOAL:
+- Help customers find the right category or gift
+- Encourage visiting the boutique in person — the in-store experience is part of what makes Husband & Wife special
+- Highlight the free lingerie for weddings/anniversaries and bridal registry when relevant`;
+}
+
+async function aiChat(text){
+  if(!text.trim()||loading)return;
+  userMsg(text);noChips();inp.value='';loading=true;send.disabled=true;
+  const t=showTyping();
+  try{
+    convo.push({role:'user',content:text});
+    const r=await fetch(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:400,system:sysprompt(),messages:convo.slice(-10)})});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    const reply=d.content?.[0]?.text||'';
+    convo.push({role:'assistant',content:reply});
+    t.remove();botMsg(reply);
+    chips([
+      {t:'✨ Browse categories',fn:()=>{noChips();showCards(CATEGORIES);}},
+      {t:'📞 Call the boutique',fn:()=>aiChat('What\'s the phone number?')},
+      {t:'🔁 Start over',fn:()=>{noChips();convo=[];answers={};quiz(0);}},
+    ]);
+  }catch(e){
+    t.remove();botMsg('We\'d love to help! Call us at 801-756-5683 or stop by 63 E Main St, American Fork. Our team is happy to assist. 💕');
+  }finally{loading=false;send.disabled=false;}
+}
+
+send.addEventListener('click',()=>aiChat(inp.value.trim()));
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiChat(inp.value.trim());}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open_)hwHide();});
+
+function mk(tag,cls){const e=document.createElement(tag);if(cls)e.className=cls;return e;}
+function botRow(c){const r=mk('div','hw-msg b');const a=mk('div','hw-mav');a.textContent='💕';r.appendChild(a);const w=mk('div');w.style.cssText='display:flex;flex-direction:column;gap:6px;max-width:100%;min-width:0;';w.appendChild(c);r.appendChild(w);return r;}
+function botMsg(text){const b=mk('div','hw-mb');b.style.maxWidth='100%';b.innerHTML=text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');msgs.appendChild(botRow(b));scrollBot();}
+function userMsg(text){const r=mk('div','hw-msg u');const b=mk('div','hw-mb');b.textContent=text;r.appendChild(b);msgs.appendChild(r);scrollBot();}
+function showTyping(){const r=mk('div','hw-msg b');const a=mk('div','hw-mav');a.textContent='💕';const b=mk('div','hw-mb');b.innerHTML='<div class="hw-tdots"><span></span><span></span><span></span></div>';r.appendChild(a);r.appendChild(b);msgs.appendChild(r);scrollBot();return r;}
+function typing(ms,cb){const t=showTyping();setTimeout(()=>{t.remove();cb();},ms);}
+function chips(list){ch.innerHTML='';list.forEach(({t,fn})=>{const b=mk('button','hw-chip');b.textContent=t;b.addEventListener('click',fn);ch.appendChild(b);});document.getElementById('hw-cw').scrollLeft=0;}
+function noChips(){ch.innerHTML='';}
+function scrollBot(){requestAnimationFrame(()=>{msgs.scrollTop=msgs.scrollHeight;});}
+</script>
+</body>
+</html>
